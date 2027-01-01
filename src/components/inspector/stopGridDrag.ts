@@ -17,7 +17,9 @@ import {
   STOP_SIZE,
   type Rotation,
 } from '../../geometry/orientation';
+import { paintedDotDiameter } from '../../model/dotSize';
 import { lineInterlineGapOf, lineWidthOf } from '../../model/lineWidth';
+import { stationIsSingleton } from '../../model/transforms';
 import type { Line, Station, StopOrientation } from '../../model/types';
 import type { Vec2 } from '../../geometry/vec';
 export { sameCell, CELL_EPS } from '../../geometry/lattice';
@@ -141,8 +143,12 @@ export const ORIENTATION_NAME: Record<StopOrientation, string> = {
  *  why neither this flag nor `srcIsPoint` names the label.
  *  `g` is the line's interline gap (absent ⇒ 0): it widens the lattice
  *  pitch (packed spacing, max-of-pair) but not the overlap clearance —
- *  bodies don't grow with the gap. */
-export type WidthNode = RowCol & { w: number; g?: number; isPoint?: boolean };
+ *  bodies don't grow with the gap.
+ *  `d` is the diameter of the dot the stop paints (absent ⇒ none: the label,
+ *  an anchor). It can be WIDER than `w` — a thin line wearing an interchange
+ *  disc — and it moves no slot by itself: it only decides whether the moving
+ *  stop can pack against this one at all (see `computeGhosts`). */
+export type WidthNode = RowCol & { w: number; g?: number; d?: number; isPoint?: boolean };
 
 /** A station lattice node: width-annotated cell + which line owns it
  *  (null = the label cell). */
@@ -167,15 +173,17 @@ export type LayoutSource =
  * slots can never diverge.
  */
 export function stationLayoutNodes(
-  station: Pick<Station, 'stops' | 'label'>,
+  station: Pick<Station, 'stops' | 'label' | 'stopType'>,
   lines: Record<string, Line>,
 ): LayoutNode[] {
+  const singleton = stationIsSingleton(station);
   return [
     ...station.stops.map((s) => ({
       row: s.row,
       col: s.col,
       w: lineWidthOf(lines[s.lineId]),
       g: lineInterlineGapOf(lines[s.lineId]),
+      d: paintedDotDiameter(lines[s.lineId], s, singleton),
       lineId: s.lineId as string | null,
     })),
     { row: station.label.row, col: station.label.col, w: STOP_SIZE, isPoint: true, lineId: null },
@@ -233,6 +241,11 @@ export interface GhostSpec {
    *  ring-1 packed pitch against the anchor (max-of-pair), so a dropped
    *  stop lands where the band merge gate expects it. */
   gSrc?: number;
+  /** The diameter of the dot the dragged/nudged stop paints (absent ⇒ none).
+   *  Read with the anchor's `d`: where the two dots would overlap at the
+   *  pair's stripe tangency but not one anchor slot out, the stop takes the
+   *  anchor's own pitch on ring 1 instead — see `computeGhosts`. */
+  dSrc?: number;
   /** The dragged/nudged node is POINT-like — the label cell, or a transfer
    *  anchor. Its handle is editor chrome, not map ink, so it has no body for
    *  overlap purposes: slots are only dropped where a dot's body would cover
@@ -273,25 +286,32 @@ export interface GhostSpec {
  *  sees it. */
 export type GhostSourceParams = Pick<
   GhostSpec,
-  'wSrc' | 'gSrc' | 'srcIsPoint' | 'srcOnAnchorPitch'
+  'wSrc' | 'gSrc' | 'dSrc' | 'srcIsPoint' | 'srcOnAnchorPitch'
 >;
 
 /**
  * The ONE place a source kind becomes lattice parameters, shared by the drag
  * (useStationLayoutDrag), the keyboard nudge (App.tsx) and spawnAnchorCell, so
  * the three can never reach different slots. A stop carries its line's width
- * and interline gap. The label and a hosted anchor are body-less points at the
- * nominal cell width (the same STOP_SIZE `anchorBlockerNodes` gives an anchor
- * on the blocker side); the label parks at its tangency with the stop, while a
- * transfer anchor rides the stop's own pitch (`srcOnAnchorPitch`).
+ * and interline gap, and the dot it paints at this `station`. The label and a
+ * hosted anchor are body-less points at the nominal cell width (the same
+ * STOP_SIZE `anchorBlockerNodes` gives an anchor on the blocker side); the
+ * label parks at its tangency with the stop, while a transfer anchor rides the
+ * stop's own pitch (`srcOnAnchorPitch`).
  */
 export function ghostSourceParams(
   source: { kind: 'stop'; lineId: string } | { kind: 'label' | 'anchor' },
   lines: Record<string, Line>,
+  station: Pick<Station, 'stops' | 'stopType'>,
 ): GhostSourceParams {
   if (source.kind === 'stop') {
     const line = lines[source.lineId];
-    return { wSrc: lineWidthOf(line), gSrc: lineInterlineGapOf(line) };
+    const stop = station.stops.find((s) => s.lineId === source.lineId);
+    return {
+      wSrc: lineWidthOf(line),
+      gSrc: lineInterlineGapOf(line),
+      dSrc: paintedDotDiameter(line, stop, stationIsSingleton(station)),
+    };
   }
   if (source.kind === 'label') return { wSrc: STOP_SIZE, gSrc: 0, srcIsPoint: true };
   return { wSrc: STOP_SIZE, gSrc: 0, srcIsPoint: true, srcOnAnchorPitch: true };
@@ -304,6 +324,16 @@ export function ghostSourceParams(
  * the anchor's own packing pitch for a `srcOnAnchorPitch` source); every ring
  * beyond steps at the ANCHOR's own pitch, one more stop of its line left empty,
  * so an empty slot is anchor-sized (see `LatticePitch`).
+ * A stop whose DOT cannot pack that way takes the anchor's own pitch on ring 1
+ * too: stripe tangency is the stripes' business, and a dot wider than its line
+ * (an airport link's interchange disc beside a metro stop) reaches past it into
+ * the anchor's dot, while the next ring is a whole anchor slot further than the
+ * row wants. So where the two dots would overlap at the pair tangency and would
+ * NOT one anchor slot out, the stop sits in that slot — on the grid the anchor's
+ * own line packs at, level with its neighbors. Both halves are needed: dots that
+ * overlap at the anchor's pitch as well (two light-rail stops packed under discs
+ * wider than their stripes, by design) have no roomier slot to move to, and stay
+ * packed.
  * The basis is chosen in SCREEN terms and read back in the station's unrotated
  * local frame (`localLatticeOffsets`), so the user-facing slot directions are
  * identical at any station rotation. Slots closer to another node than their
@@ -317,6 +347,7 @@ export function computeGhosts(spec: GhostSpec): RowCol[] {
   const {
     wSrc,
     gSrc,
+    dSrc,
     srcIsPoint,
     srcOnAnchorPitch,
     anchor,
@@ -329,11 +360,14 @@ export function computeGhosts(spec: GhostSpec): RowCol[] {
   // The lattice's two pitches, in cells: the spacing the anchor's own line packs
   // at (every ring past the first), and where the moving node packs against
   // the anchor (ring 1) — its pair tangency, or that same anchor pitch for a
-  // `srcOnAnchorPitch` source.
+  // `srcOnAnchorPitch` source and for a stop whose dot fits the anchor's slot
+  // but not the tangency.
   const step = tangentGap(anchor.w, anchor.w, anchor.g ?? 0, anchor.g ?? 0) / STOP_SIZE;
-  const first = srcOnAnchorPitch
-    ? step
-    : tangentGap(wSrc, anchor.w, gSrc ?? 0, anchor.g ?? 0) / STOP_SIZE;
+  const packed = tangentGap(wSrc, anchor.w, gSrc ?? 0, anchor.g ?? 0) / STOP_SIZE;
+  // Two dots or no collision: a dot-less node on either side has nothing to overlap.
+  const dotReach = dSrc && anchor.d ? (dSrc + anchor.d) / 2 / STOP_SIZE : 0;
+  const dotNeedsSlot = packed < dotReach - CELL_EPS && step >= dotReach - CELL_EPS;
+  const first = srcOnAnchorPitch || dotNeedsSlot ? step : packed;
   // The window of rings rides on `center` while the lattice keeps hanging off
   // `anchor` — same pitch, same phase, so ring-1 tangency and the anchor's
   // axes survive; what changes is that a node walked out to the rim gets a
@@ -510,7 +544,7 @@ export function nudgeTarget(
  * back to one cell right of the label when the overlap filter leaves nothing.
  */
 export function spawnAnchorCell(
-  station: Pick<Station, 'stops' | 'label' | 'transferAnchors'>,
+  station: Pick<Station, 'stops' | 'label' | 'transferAnchors' | 'stopType'>,
   lines: Record<string, Line>,
 ): [row: number, col: number] {
   const nodes = stationLayoutNodes(station, lines);
@@ -519,7 +553,7 @@ export function spawnAnchorCell(
   const fallback: [number, number] = [station.label.row, station.label.col + 1];
   if (!anchor) return fallback;
   const ghosts = computeGhosts({
-    ...ghostSourceParams({ kind: 'anchor' }, lines),
+    ...ghostSourceParams({ kind: 'anchor' }, lines, station),
     anchor,
     otherNodes: [...nodes, ...anchorBlockerNodes(station)],
     basis: 'orthogonal',

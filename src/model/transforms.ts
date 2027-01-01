@@ -651,7 +651,9 @@ export function stationIsSingletonByCount(stops: readonly { dotStyle?: DotStyle 
  * THE one owner of the question, so every consumer — dot style, dot size, the
  * tick a label has to clear — agrees by construction.
  */
-export function stationIsSingleton(station: Station | undefined): boolean {
+export function stationIsSingleton(
+  station: Pick<Station, 'stops' | 'stopType'> | undefined,
+): boolean {
   if (!station?.stops) return false;
   if (station.stopType === 'singleton') return true;
   if (station.stopType === 'interchange') return false;

@@ -148,7 +148,7 @@ export function useStationLayoutDrag(
     ];
     const { anchor, ghosts } = dragLattice({
       cursor,
-      ...ghostSourceParams(ds.source, doc.lines),
+      ...ghostSourceParams(ds.source, doc.lines, st),
       otherNodes,
       basis: shiftKey ? 'diagonal' : 'orthogonal',
       stationRotation: rotation,
