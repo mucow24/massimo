@@ -2474,8 +2474,11 @@ function corridorOrderCell(
 // tangent gap east of the rightmost existing stop (exactly one column at
 // default widths), or the origin (0,0) when the station has no stops yet.
 // Spawning at tangency — not a flat column step — is what makes a new stop on a
-// non-default-width line land packed against its neighbor, matching the
-// width-aware ghost lattice the layout editor offers; anchoring on a real stop
+// non-default-width line land packed against its neighbor, on the stripe
+// tangency of the width-aware ghost lattice the layout editor offers. (The
+// editor moves a stop OFF that slot where its dot cannot fit there — see
+// `computeGhosts`; a spawn never does, because a stop born while a corridor is
+// being drawn has to land where the band merge expects it.) Anchoring on a real stop
 // (not the bounding box) keeps the new cell adjacent so the layout never gains
 // an orphan. Pure and side-effect-free, so the Edit Stops hover preview can
 // call it to ring exactly where a connect/splice would drop the stop — the

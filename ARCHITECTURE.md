@@ -4475,10 +4475,16 @@ the two keys is a stale picture on one side or a stale arrangement on the other.
   in the metro dot, and the next ring (19.5) is a whole slot too far, so neither is on the row's
   grid. Every layout node therefore carries the diameter its stop paints (`WidthNode.d`, from
   `paintedDotDiameter`: the Size box's number, 0 for a tick or a blank style), and where the two
-  dots would overlap at the pair tangency but NOT one anchor slot out, the moving stop takes the
-  anchor's own pitch on ring 1 as well, exactly as a hosted anchor does. Both halves matter: dots
-  that overlap at the anchor's pitch too (light-rail stops packed under discs wider than their
-  stripes, by design) have no roomier slot to move to and stay packed. During a drag the
+  dots would overlap at the pair tangency and the anchor's own slot is FURTHER OUT, the moving
+  stop takes the anchor's own pitch on ring 1 as well, exactly as a hosted anchor does — whether
+  or not the dots clear each other there. Both halves matter: where the anchor's pitch is no
+  further out than the tangency (light-rail stops packed under discs wider than their stripes,
+  by design; a metro stop dragged against a thin one) there is no roomier slot to move to and
+  the stop stays packed. The dots are measured by their fill, not their stroked silhouette:
+  stroked dots that touch merge into one border by design, so a stroke edit never un-packs a
+  row. A freshly SPAWNED stop (`spawnStopCellAt`) always takes the stripe tangency — it is born
+  while a corridor is being drawn and has to land where the band merge expects it. During a
+  drag the
   WINDOW of slots rides on the CURSOR at `DRAG_GRID_RADIUS` (a 5×5 block; `computeGhosts`'
   `center`, `latticeOffsets`' window shift), so the slots always surround the pointer and a move
   of any length lands in one gesture. A keyboard nudge has no pointer, so it rides the moving

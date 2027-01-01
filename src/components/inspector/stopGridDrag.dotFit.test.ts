@@ -132,9 +132,24 @@ describe('a stop whose dot cannot pack stripe-to-stripe takes the anchor’s own
     expect(has(ghosts, 12)).toBe(false);
   });
 
-  it('stays packed when the anchor’s own slot is no roomier', () => {
+  it('takes the anchor’s slot even where the dots still touch there', () => {
+    // 12.5 dots on the 12 grid overlap their own metro neighbors by 0.5, by
+    // design. That is no reason to send the airport stop back to 7.5, 5 deep.
+    const fat: WidthNode = { row: 0, col: 0, w: 12, d: 12.5 };
+    const ghosts = computeGhosts({
+      ...common,
+      wSrc: 3,
+      dSrc: 12.5,
+      anchor: fat,
+      otherNodes: [fat],
+    });
+    expect(has(ghosts, 12)).toBe(true);
+    expect(has(ghosts, 7.5)).toBe(false);
+  });
+
+  it('stays packed when the anchor’s own slot is no further out', () => {
     // Two LRT stops pack 8.5 apart under 8.75 dots, by design: the pitch they
-    // overlap at IS the anchor's own, so there is no better slot to move to.
+    // overlap at IS the anchor's own, so there is no roomier slot to move to.
     const lrt: WidthNode = { row: 0, col: 0, w: 6.5, g: 2, d: 8.75 };
     const same = computeGhosts({
       ...common,
@@ -146,7 +161,7 @@ describe('a stop whose dot cannot pack stripe-to-stripe takes the anchor’s own
     });
     expect(has(same, 8.5)).toBe(true);
     // E dragged against the airport stop: the airport line's own pitch is 3,
-    // which holds those two dots even less than stripe tangency does.
+    // nearer than stripe tangency, so moving there would only sink E deeper.
     const air: WidthNode = { row: 0, col: 0, w: 3, d: 11.5 };
     const wide = computeGhosts({ ...common, wSrc: 12, dSrc: 11.5, anchor: air, otherNodes: [air] });
     expect(has(wide, 7.5)).toBe(true);

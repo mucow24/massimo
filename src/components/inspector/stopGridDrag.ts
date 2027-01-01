@@ -243,8 +243,9 @@ export interface GhostSpec {
   gSrc?: number;
   /** The diameter of the dot the dragged/nudged stop paints (absent ⇒ none).
    *  Read with the anchor's `d`: where the two dots would overlap at the
-   *  pair's stripe tangency but not one anchor slot out, the stop takes the
-   *  anchor's own pitch on ring 1 instead — see `computeGhosts`. */
+   *  pair's stripe tangency and the anchor's own slot is further out, the
+   *  stop takes the anchor's own pitch on ring 1 instead — see
+   *  `computeGhosts`. */
   dSrc?: number;
   /** The dragged/nudged node is POINT-like — the label cell, or a transfer
    *  anchor. Its handle is editor chrome, not map ink, so it has no body for
@@ -328,12 +329,17 @@ export function ghostSourceParams(
  * too: stripe tangency is the stripes' business, and a dot wider than its line
  * (an airport link's interchange disc beside a metro stop) reaches past it into
  * the anchor's dot, while the next ring is a whole anchor slot further than the
- * row wants. So where the two dots would overlap at the pair tangency and would
- * NOT one anchor slot out, the stop sits in that slot — on the grid the anchor's
- * own line packs at, level with its neighbors. Both halves are needed: dots that
- * overlap at the anchor's pitch as well (two light-rail stops packed under discs
- * wider than their stripes, by design) have no roomier slot to move to, and stay
- * packed.
+ * row wants. So where the two dots would overlap at the pair tangency and the
+ * anchor's own slot is FURTHER OUT, the stop sits in that slot — on the grid the
+ * anchor's own line packs at, level with its neighbors, whether or not the dots
+ * clear each other there (metro dots a touch wider than their pitch overlap
+ * their own neighbors just as much). Both halves are needed: where the anchor's
+ * pitch is no further out than the tangency (two light-rail stops packed under
+ * discs wider than their stripes, by design; a metro stop dragged against a thin
+ * one) there is no roomier slot to move to, and the stop stays packed.
+ * The dots are measured by their FILL (`paintedDotDiameter`), not their stroked
+ * silhouette: stroked dots that touch merge into one outer border by design, so
+ * a stroke edit must never be what un-packs a row.
  * The basis is chosen in SCREEN terms and read back in the station's unrotated
  * local frame (`localLatticeOffsets`), so the user-facing slot directions are
  * identical at any station rotation. Slots closer to another node than their
@@ -360,13 +366,13 @@ export function computeGhosts(spec: GhostSpec): RowCol[] {
   // The lattice's two pitches, in cells: the spacing the anchor's own line packs
   // at (every ring past the first), and where the moving node packs against
   // the anchor (ring 1) — its pair tangency, or that same anchor pitch for a
-  // `srcOnAnchorPitch` source and for a stop whose dot fits the anchor's slot
-  // but not the tangency.
+  // `srcOnAnchorPitch` source and for a stop whose dot overlaps the anchor's at
+  // the tangency while the anchor's slot sits further out.
   const step = tangentGap(anchor.w, anchor.w, anchor.g ?? 0, anchor.g ?? 0) / STOP_SIZE;
   const packed = tangentGap(wSrc, anchor.w, gSrc ?? 0, anchor.g ?? 0) / STOP_SIZE;
   // Two dots or no collision: a dot-less node on either side has nothing to overlap.
   const dotReach = dSrc && anchor.d ? (dSrc + anchor.d) / 2 / STOP_SIZE : 0;
-  const dotNeedsSlot = packed < dotReach - CELL_EPS && step >= dotReach - CELL_EPS;
+  const dotNeedsSlot = packed < dotReach - CELL_EPS && step > packed + CELL_EPS;
   const first = srcOnAnchorPitch || dotNeedsSlot ? step : packed;
   // The window of rings rides on `center` while the lattice keeps hanging off
   // `anchor` — same pitch, same phase, so ring-1 tangency and the anchor's
