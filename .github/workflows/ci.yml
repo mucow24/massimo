@@ -82,7 +82,12 @@ jobs:
   # run is the long pole, so isolating it here roughly halves wall-clock time
   # on green runs.
   e2e:
-    runs-on: ubuntu-latest
+    # Pinned, not `ubuntu-latest`: the pinned @playwright/test ships no Chromium
+    # for Ubuntu 26.04 ("Playwright does not support chromium on
+    # ubuntu26.04-x64"), so the install step below dies before a single spec
+    # runs. Move this together with a Playwright version that supports the
+    # newer image.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
 
@@ -123,7 +128,7 @@ jobs:
       # No `--with-deps`: that flag shells out to apt to install system
       # libraries + fonts on every run (apt packages can't be cached on the
       # ephemeral runner), which is the job's variable long pole — 30s to
-      # 5min+. The ubuntu-latest image already ships the shared libs Chromium
+      # 5min+. The runner image already ships the shared libs Chromium
       # needs to launch, and our e2e suite has no pixel/screenshot tests, so
       # missing system fonts don't affect correctness. The browser binary
       # itself is still restored from the cache above.

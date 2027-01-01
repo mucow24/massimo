@@ -1,6 +1,11 @@
 import { STOP_DOT_RADIUS } from '../geometry/orientation';
 import { clampField } from '../util/grid';
-import { DEFAULT_DOT_STYLE, defaultDotDiameter, resolveDotStyle } from './dotStyle';
+import {
+  DEFAULT_DOT_STYLE,
+  defaultDotDiameter,
+  isBlankDotStyle,
+  resolveDotStyle,
+} from './dotStyle';
 import type { DotStyle } from './types';
 
 // Structural shapes carrying just what the size resolvers read: the split size
@@ -85,6 +90,23 @@ export const resolveDotSize = (
 ): number =>
   dotSizeOverride(line, stop, isSingleton) ??
   defaultDotDiameter(resolveDotStyle(line, stop, isSingleton));
+
+/**
+ * The diameter of the dot a stop actually PAINTS: its resolved size, or 0 where
+ * the style draws no dot at all — a blank one, or a `'dash'`, whose tick is not
+ * a disc (its footprint is `dashSize`'s). The fill's own diameter, the number
+ * the Size box shows; a stroke's outset is the painter's (`dotStrokeRadiusDeltas`).
+ */
+export const paintedDotDiameter = (
+  line: SizedLine | null | undefined,
+  stop: SizedStop | null | undefined,
+  isSingleton: boolean,
+): number => {
+  const style = resolveDotStyle(line, stop, isSingleton);
+  return style.shape === 'dash' || isBlankDotStyle(style)
+    ? 0
+    : resolveDotSize(line, stop, isSingleton);
+};
 
 /**
  * Effective singleton / shared line-default sizes for the LineInspector

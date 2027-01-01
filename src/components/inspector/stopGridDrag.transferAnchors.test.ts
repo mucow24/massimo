@@ -195,7 +195,7 @@ describe('a point source cannot stack on a body-less node', () => {
 // transfer through it could turn a clean corner.
 describe('a hosted anchor takes the projection node’s own pitch', () => {
   const thin: WidthNode = { row: 0, col: 0, w: 6 };
-  const ANCHOR_SRC = ghostSourceParams({ kind: 'anchor' }, {});
+  const ANCHOR_SRC = ghostSourceParams({ kind: 'anchor' }, {}, { stops: [] });
   const common = {
     basis: 'orthogonal' as const,
     stationRotation: 0 as const,
@@ -208,7 +208,7 @@ describe('a hosted anchor takes the projection node’s own pitch', () => {
     expect(ghosts.some((g) => sameCell(g, { row: 0, col: 10 / 14 }))).toBe(false);
     // The label keeps its tangency pitch — the rule is the anchor's alone.
     const label = computeGhosts({
-      ...ghostSourceParams({ kind: 'label' }, {}),
+      ...ghostSourceParams({ kind: 'label' }, {}, { stops: [] }),
       ...common,
       anchor: thin,
       otherNodes: [thin],
@@ -273,13 +273,19 @@ describe('a hosted anchor takes the projection node’s own pitch', () => {
 describe('ghostSourceParams', () => {
   it('a stop carries its line’s width and gap; the label and an anchor are unit-width points', () => {
     const l = { l1: makeLine({ id: 'l1', width: 6, interlineGap: 4 }) };
-    expect(ghostSourceParams({ kind: 'stop', lineId: 'l1' }, l)).toEqual({ wSrc: 6, gSrc: 4 });
-    expect(ghostSourceParams({ kind: 'label' }, l)).toEqual({
+    const st = { stops: [makeStop('l1')] };
+    // A lone stop of a fixture line paints the default 8 dot.
+    expect(ghostSourceParams({ kind: 'stop', lineId: 'l1' }, l, st)).toEqual({
+      wSrc: 6,
+      gSrc: 4,
+      dSrc: 8,
+    });
+    expect(ghostSourceParams({ kind: 'label' }, l, st)).toEqual({
       wSrc: STOP_SIZE,
       gSrc: 0,
       srcIsPoint: true,
     });
-    expect(ghostSourceParams({ kind: 'anchor' }, l)).toEqual({
+    expect(ghostSourceParams({ kind: 'anchor' }, l, st)).toEqual({
       wSrc: STOP_SIZE,
       gSrc: 0,
       srcIsPoint: true,

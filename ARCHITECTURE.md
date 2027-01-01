@@ -4469,7 +4469,22 @@ the two keys is a stale picture on one side or a stale arrangement on the other.
   anchor's OWN packing pitch — one more stop of the anchor's line left empty. That is what makes
   an empty slot anchor-sized: a thin stop two rings off a metro anchor lands where it would past a
   metro stop, so `C _ 6` at one station lines up with `C E 6` at the next. Scaling every ring by
-  the pair tangency put it two thin pitches out, a spacing no neighbor shared. During a drag the
+  the pair tangency put it two thin pitches out, a spacing no neighbor shared. Tangency is the
+  STRIPES' business, and a stop's dot can be wider than its line — a 3-wide airport link wearing
+  an 11.5 interchange disc beside a metro stop. Packed stripe to stripe (7.5) that disc sits deep
+  in the metro dot, and the next ring (19.5) is a whole slot too far, so neither is on the row's
+  grid. Every layout node therefore carries the diameter its stop paints (`WidthNode.d`, from
+  `paintedDotDiameter`: the Size box's number, 0 for a tick or a blank style), and where the two
+  dots would overlap at the pair tangency and the anchor's own slot is FURTHER OUT, the moving
+  stop takes the anchor's own pitch on ring 1 as well, exactly as a hosted anchor does — whether
+  or not the dots clear each other there. Both halves matter: where the anchor's pitch is no
+  further out than the tangency (light-rail stops packed under discs wider than their stripes,
+  by design; a metro stop dragged against a thin one) there is no roomier slot to move to and
+  the stop stays packed. The dots are measured by their fill, not their stroked silhouette:
+  stroked dots that touch merge into one border by design, so a stroke edit never un-packs a
+  row. A freshly SPAWNED stop (`spawnStopCellAt`) always takes the stripe tangency — it is born
+  while a corridor is being drawn and has to land where the band merge expects it. During a
+  drag the
   WINDOW of slots rides on the CURSOR at `DRAG_GRID_RADIUS` (a 5×5 block; `computeGhosts`'
   `center`, `latticeOffsets`' window shift), so the slots always surround the pointer and a move
   of any length lands in one gesture. A keyboard nudge has no pointer, so it rides the moving

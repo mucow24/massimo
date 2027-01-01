@@ -514,7 +514,7 @@ export default function App() {
             source: subCell,
             // The same source parameters the drag uses, so the keyboard
             // reaches the same slots.
-            ...ghostSourceParams(subSource, doc.lines),
+            ...ghostSourceParams(subSource, doc.lines, subStation),
             otherNodes: [
               ...otherLayoutNodes(stationLayoutNodes(subStation, doc.lines), subSource),
               ...anchorBlockerNodes(
