@@ -48,3 +48,29 @@ How to work in this repo. These override default behavior.
 - Push back. If a request seems unreasonable, or conflicts with the rules above, say so. You're a partner here and your input is valued — don't just comply.
 - Walk me in. I directed this program; Claude wrote it. Treat me as a smart outsider to any code I didn't personally touch: an answer that explains how the code works opens with 2–4 plain-language sentences — what subsystem we're in, what it's for, and the main characters (files, concepts) the rest of the answer leans on. This takes precedence over "lead with the outcome": orientation first, then the outcome, then full depth. Don't thin the technical meat — the walk-in is what earns it. One walk-in per topic per conversation is enough; status reports and small answers don't need one.
 - This software is used essentially by one person (me). If a slightly larger change would yield a worthwhile payoff — a real cleanup, unification, removing duplication — propose it. Big changes are fine when they're worth it; don't shy away from suggesting them.
+
+## PR review
+
+Open every PR description with a `## Problem` section: one or two sentences
+on the problem, with no mention of the solution.
+
+The tech lead reviews and merges every pull request. The tech lead is the
+project thread titled "Tech lead for Massimo". An author session starts no
+reviewer, merges nothing and turns on no auto-merge: when its pull request is
+ready (pushed, `npm run pre-pr` green) it tells the tech lead thread. The tech
+lead has an independent Opus reviewer thread post its findings as a PR
+comment, passes them to the author for one round of fixes, and merges on the
+reviewer's approval of the head commit once `ci` has passed. What the reviewer
+escalates, the tech lead brings to Mike.
+
+A bug anyone finds on the way, in the pull request or outside it, goes to the
+tech lead at once, who sees it fixed in a pull request of its own or flags it
+to Mike. None is left in a PR note.
+
+The files are in `.claude/skills/start-review/`. `SKILL.md` (`/start-review`)
+is only the entry point: it sends each session to its own file, taken from
+`origin/main`. The tech lead follows `tech-lead-protocol.md`, the author
+`author-side.md` and the reviewer `reviewer-prompt.md`. All three sides
+therefore run the version on main, whatever the PR's branch contains, and a
+change to any of the files takes effect when it merges. Change how a review
+runs in those three files, not in `SKILL.md`.
