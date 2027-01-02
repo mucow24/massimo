@@ -51,17 +51,18 @@ How to work in this repo. These override default behavior.
 
 ## PR review
 
-Open every PR description with a `## Problem` section: one or two sentences
-on the problem, with no mention of the solution.
+The first heading of every PR description is `## Problem`: one or two
+sentences on the problem, with no mention of the solution. (Attribution lines
+a project thread has to put at the very top stay above it.)
 
 The tech lead reviews and merges every pull request. The tech lead is the
-project thread titled "Tech lead for Massimo". An author session starts no
-reviewer, merges nothing and turns on no auto-merge: when its pull request is
-ready (pushed, `npm run pre-pr` green) it tells the tech lead thread. The tech
-lead has an independent Opus reviewer thread post its findings as a PR
-comment, passes them to the author for one round of fixes, and merges on the
-reviewer's approval of the head commit once `ci` has passed. What the reviewer
-escalates, the tech lead brings to Mike.
+project thread titled "Lead technical direction for Massimo". An author
+session starts no reviewer, merges nothing and turns on no auto-merge: when
+its pull request is ready (pushed, `npm run pre-pr` green) it tells the tech
+lead thread. The tech lead has an independent Opus reviewer thread post its
+findings as a PR comment, passes them to the author for one round of fixes,
+and merges on the reviewer's approval of the head commit once `ci` has
+passed. What the reviewer escalates, the tech lead brings to Mike.
 
 A bug anyone finds on the way, in the pull request or outside it, goes to the
 tech lead at once, who sees it fixed in a pull request of its own or flags it

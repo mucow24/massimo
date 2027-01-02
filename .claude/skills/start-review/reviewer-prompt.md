@@ -75,8 +75,11 @@ review on: without it nobody learns that you posted.
    sketch goes into your review comment.
 3. Now read the rest of the description and the diff
    (`git diff origin/main...<head sha>`), and the full files around each
-   change. Read
-   `ARCHITECTURE.md` and the docs the change touches or should touch.
+   change. `ARCHITECTURE.md` is some 5,000 lines: do not read it end to
+   end. Read its "TL;DR", "Core mental model", "Conventions &
+   invariants" and "Gotchas & footguns" sections, then search it for the
+   files and concepts the diff touches and read those parts, along with
+   any file under `docs/` the change touches or should touch.
 4. Review against the topics below.
 5. Run things only where it settles a question a careful read cannot:
    a targeted test, a quick measurement. A fresh checkout needs
@@ -157,6 +160,13 @@ cleverness makes the code hard to verify.
 `@ts-ignore`, `prettier-ignore` or skipped test is a blocking finding
 unless the PR says why.
 
+**Golden snapshots** (blocking). A change to
+`src/geometry/__snapshots__/interlining.golden.test.ts.snap` means
+painted geometry moves on every map that already exists. It is a
+blocking finding unless the PR says what moves and why, and the move you
+can see in the snapshot's diff is that one and nothing more. Ask the
+same of any other regenerated snapshot.
+
 Do not pad the review. No praise section, no restating the diff, no style
 preferences the linter does not enforce. If a topic has no findings, it gets
 one word in the summary line and nothing else.
@@ -191,6 +201,7 @@ code is. Still do the full review so Mike has it.
 
 - `.github/` (CI and deployment)
 - the gate's own files: `scripts/prePr.mjs`, `scripts/preprQueued.ps1`,
+  `scripts/chromium.mjs` (it picks the browser the e2e stage launches),
   the `scripts` section of `package.json`, `eslint.config.js`,
   `tsconfig*.json`, `playwright.config.ts`, `vite.config.ts`,
   `vitest.config.ts`, `.prettierrc.json`, `.prettierignore` and

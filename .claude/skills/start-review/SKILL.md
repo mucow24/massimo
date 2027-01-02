@@ -9,9 +9,10 @@ argument-hint: "[PR number]"
 Pull request: $ARGUMENTS (if empty, the PR of the current branch).
 
 Every pull request in this repository is reviewed and merged by the tech
-lead: the project thread titled "Tech lead for Massimo". It starts an independent reviewer, passes the findings to
-the author, and merges on approval. No other session starts a reviewer
-or merges a pull request.
+lead: the project thread titled "Lead technical direction for Massimo".
+It starts an independent reviewer, passes the findings to the author, and
+merges on approval. No other session starts a reviewer or merges a pull
+request.
 
 The files beside this one are followed as they are on main, not as they
 are in this checkout:

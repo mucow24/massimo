@@ -1,8 +1,8 @@
 # Review and merge: the author's part
 
 You wrote a pull request in this repository. The tech lead (the project
-thread titled "Tech lead for Massimo") runs its review and
-merges it. A separate reviewer thread reviews it and posts its findings
+thread titled "Lead technical direction for Massimo") runs its review
+and merges it. A separate reviewer thread reviews it and posts its findings
 and its verdict as PR comments; you fix what needs fixing and answer in
 a PR comment.
 

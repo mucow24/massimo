@@ -1,7 +1,9 @@
 # Review and merge: the tech lead's protocol
 
-You are the tech lead: the project thread titled "Tech lead for Massimo". Mike made the tech lead the session that runs every pull
-request's review and merges it. No author starts a reviewer
+You are the tech lead: the project thread titled "Lead technical
+direction for Massimo". The other two files find you by that title, so
+never rename the thread. Mike made the tech lead the session that runs
+every pull request's review and merges it. No author starts a reviewer
 or merges. You start a review without being asked: when an author says
 its pull request is ready, when the coordinator or Mike names one, or
 when you find one open with no review.
@@ -192,8 +194,13 @@ holds:
 - Your own findings are settled, and every bug has its home.
 - `ci` has passed on that SHA. The author's message says when it has
   ended; read it yourself, as in step 1.3, before you merge.
-- The branch is up to date with main and does not conflict with it: the
-  PR's `mergeable_state` is neither `behind` nor `dirty`.
+- The branch is up to date with main and does not conflict with it.
+  GitHub does not check the first half here: main's branch protection
+  requires `ci` but not an up-to-date branch, so `mergeable_state` never
+  reads `behind` and a stale branch merges without complaint. Check it
+  yourself:
+  `gh api "repos/{owner}/{repo}/compare/main...<approved sha>" --jq .behind_by`
+  must print `0`, and the PR's `mergeable_state` must not be `dirty`.
 
 Then merge with the approved SHA pinned:
 
@@ -201,8 +208,9 @@ Then merge with the approved SHA pinned:
 gh api -X PUT repos/{owner}/{repo}/pulls/<number>/merge -f merge_method=squash -f sha=<approved sha> -f commit_title="<PR title> (#<number>)"
 ```
 
-GitHub refuses the merge when the head is no longer that SHA, when a
-required check has not passed, or when the branch is behind main. Do not
+GitHub refuses the merge when the head is no longer that SHA or when a
+required check has not passed. It does not refuse a branch that is
+behind main; that check is yours, above. Do not
 turn on auto-merge instead: it merges whatever the head is when the
 checks pass, approved or not (pull request 159 auto-merged over a red
 e2e job that way, before `ci` was made to fail on a skipped job). Never
